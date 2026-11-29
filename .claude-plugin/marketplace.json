@@ -1,5 +1,13 @@
 {
   "name": "token-saver",
-  "owner": { "name": "resp76" },
-  "plugins": [{ "name": "token-saver", "source": "./" }]
+  "owner": {
+    "name": "resp76"
+  },
+  "plugins": [
+    {
+      "name": "token-saver",
+      "source": "./"
+    }
+  ],
+  "description": "token-saver: a Claude Code mod that cuts tokens by reading screenshots as on-device OCR text and long logs as one-page maps (macOS)."
 }
