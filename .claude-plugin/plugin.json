@@ -1,0 +1,8 @@
+{
+  "name": "token-saver",
+  "version": "0.1.0",
+  "description": "Routes image and long-log reads through on-device prep (Apple Vision OCR, outline maps) and warns when a big session resumes cold.",
+  "author": { "name": "resp76" },
+  "license": "MIT",
+  "homepage": "https://github.com/resp76/token-saver"
+}

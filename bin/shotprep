@@ -1,0 +1,47 @@
+#!/bin/bash
+# shotprep [-o outdir] <image|video|dir|sim>... — on-device prep so Claude reads text, not pixels.
+# Writes <outdir>/summary.md (sips size + Apple Vision OCR per image) and at most 2 images:
+#   1 input -> one copy, long edge 800px;  2+ inputs or a video -> contact sheet(s), long edge 1200px.
+# "sim" captures the booted iOS simulator first (xcrun simctl io booted screenshot).
+set -euo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"
+# Apple Vision OCR helper: compiled once from ocr.swift into a cache (macOS + Xcode command line tools)
+OCR="${XDG_CACHE_HOME:-$HOME/.cache}/token-saver/ocr"
+if [[ ! -x "$OCR" || "$HERE/ocr.swift" -nt "$OCR" ]]; then mkdir -p "$(dirname "$OCR")"; swiftc -O "$HERE/ocr.swift" -o "$OCR" >/dev/null 2>&1 || { echo "shotprep: could not compile ocr.swift (needs macOS + swiftc)" >&2; exit 2; }; fi
+OUT="${TMPDIR:-/tmp}/shotprep/$(date +%H%M%S)"
+[[ "${1:-}" == "-o" ]] && { OUT="$2"; shift 2; }
+mkdir -p "$OUT/in"; imgs=(); vids=()
+for a in "$@"; do
+  if [[ "$a" == sim ]]; then f="$OUT/in/sim-$(date +%s).png"; xcrun simctl io booted screenshot "$f" >/dev/null 2>&1; imgs+=("$f")
+  elif [[ -d "$a" ]]; then while IFS= read -r f; do imgs+=("$f"); done < <(find "$a" -maxdepth 1 -type f \( -iname '*.png' -o -iname '*.jp*g' -o -iname '*.heic' \) | sort)
+  elif [[ "$a" =~ \.(mp4|mov|m4v|webm)$ ]]; then vids+=("$a")
+  else imgs+=("$a"); fi
+done
+S="$OUT/summary.md"; echo "# shotprep $(date '+%F %T')" > "$S"
+for v in "${vids[@]+"${vids[@]}"}"; do        # video -> 1 sheet of 9 evenly spaced frames, + OCR of those frames
+  d=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$v"); n="$OUT/in/$(basename "$v")"
+  ffmpeg -v error -y -i "$v" -vf "fps=9/$d,scale=400:-2" -frames:v 9 "$n-%02d.png"
+  echo "- video $(basename "$v"): ${d%.*}s, 9 frames sampled" >> "$S"
+  for f in "$n"-*.png; do imgs+=("$f"); done
+done
+((${#imgs[@]})) || { echo "shotprep: no images" >&2; exit 1; }
+echo "## Text on screen (Apple Vision OCR; 'y% x%' = position from top-left)" >> "$S"
+( "$OCR" "${imgs[@]}" & p=$!; (sleep 60 >/dev/null; kill $p 2>/dev/null && echo "- OCR timed out after 60s") & w=$!; wait $p 2>/dev/null; kill $w 2>/dev/null ) | awk '/^## /{n=0} NF==3 && length($3)<=1 {next} {if(++n<=60)print}' >> "$S"   # cap 60 lines per image
+if ((${#imgs[@]}==1)); then
+  read w h < <(sips -g pixelWidth -g pixelHeight "${imgs[0]}" | awk '/pixel/{printf $2" "}') || true
+  if (( w*h/750 < 400 )) && [[ -z "${SHOTPREP_FORCE:-}" ]]; then echo "shotprep: small image (~$((w*h/750)) tokens raw), read it directly" >&2; exit 3; fi
+  if (( w>800 || h>800 )); then sips -s format png -Z 800 "${imgs[0]}" --out "$OUT/view-1.png" >/dev/null; else sips -s format png "${imgs[0]}" --out "$OUT/view-1.png" >/dev/null; fi
+else  # contact sheets, 3 columns, numbered in OCR order; max 2 sheets (18 images)
+  printf '%s\n' "${imgs[@]}" | head -18 | split -l 9 - "$OUT/grp."; k=0
+  for g in "$OUT"/grp.*; do k=$((k+1)); args=(); i=0; while IFS= read -r f; do args+=(-i "$f"); i=$((i+1)); done < "$g"
+    fl=""; for ((j=0;j<i;j++)); do fl+="[$j:v]scale=400:-2:force_original_aspect_ratio=decrease,pad=400:870:-1:-1:white[v$j];"; done
+    lay=""; for ((j=0;j<i;j++)); do lay+="$(( (j%3)*400 ))_$(( (j/3)*870 ))|"; done
+    ins=""; for ((j=0;j<i;j++)); do ins+="[v$j]"; done
+    if ((i==1)); then ffmpeg -v error -y "${args[@]}" -filter_complex "${fl}[v0]null" "$OUT/view-$k.png"
+    else ffmpeg -v error -y "${args[@]}" -filter_complex "${fl}${ins}xstack=inputs=$i:layout=${lay%|}:fill=white" "$OUT/view-$k.png"; fi
+    sips -Z 1200 "$OUT/view-$k.png" >/dev/null; done; rm -f "$OUT"/grp.*
+  (( ${#imgs[@]} > 18 )) && echo "- NOTE: ${#imgs[@]} images, sheets show first 18; OCR covers all." >> "$S"
+fi
+echo "## Images to view only if layout/colour matters" >> "$S"
+for v in "$OUT"/view-*.png; do echo "- $v ($(sips -g pixelWidth -g pixelHeight "$v" | awk '/pixel/{printf $2" "}'))" >> "$S"; done
+echo "$S"

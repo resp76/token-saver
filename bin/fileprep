@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+"""fileprep <file> — writes <file>.map.md (or $TMPDIR) — one-page map of a long text file/log, on-device.
+Prints: size, outline with line numbers (headings, defs, JSON keys), error/warning lines, head and tail.
+Then Read only the line ranges you need."""
+import sys, re, os, json, subprocess, io, contextlib, tempfile
+buf=io.StringIO(); _r=contextlib.redirect_stdout(buf); _r.__enter__()
+args=[a for a in sys.argv[1:] if not a.startswith("--")]
+if not args: sys.exit(__doc__)
+p=args[0]; txt=open(p,errors="replace").read(); L=txt.splitlines()
+print(f"# fileprep {p}\n{len(L):,} lines, {len(txt):,} chars (~{len(txt)//4:,} tokens if read whole)\n")
+OUT=re.compile(r"^\s{0,8}(#{1,4} \S.*|={3,} \S.*|\*\*[^*]{3,60}\*\*.*|(export )?(async )?(def|class|function|func|struct|enum|interface|type) \w+.*|\w[\w.]*\s*[:=]\s*(function|\(|async).*|\[[\w. -]+\]|[\w-]+:\s*$)")
+ERR=re.compile(r"\b(error|err!|fail(ed|ure)?|exception|traceback|fatal|warn(ing)?|denied|refused|timeout)\b",re.I)
+try:  # JSON: show structure instead
+    j=json.loads(txt)
+    def shape(o,d=0):
+        if d>2: return "…"
+        if isinstance(o,dict): return "{"+", ".join(f"{k}: {shape(v,d+1)}" for k,v in list(o.items())[:12])+"}"
+        if isinstance(o,list): return f"[{len(o)}× {shape(o[0],d+1) if o else ''}]"
+        return type(o).__name__
+    print("## JSON shape\n"+shape(j)[:1500]); L=[]
+except Exception: pass
+if L:
+    o=[(i+1,l.strip()[:100]) for i,l in enumerate(L) if OUT.match(l)]
+    step=max(1,len(o)//40)
+    print(f"## Outline ({len(o)} entries{', every '+str(step)+'th' if step>1 else ''})"); [print(f"{n:6}: {s}") for n,s in o[::step][:40]]
+    e=[(i+1,l.strip()[:140]) for i,l in enumerate(L) if ERR.search(l)]
+    if e:
+        seen=set(); print(f"\n## Error/warning lines ({len(e)}; unique, first 15)")
+        for n,s in e:
+            k=re.sub(r"\d+","#",s)
+            if k in seen: continue
+            seen.add(k); print(f"{n:6}: {s}")
+            if len(seen)>=15: break
+    print("\n## Head\n"+"\n".join(f"{i+1:6}: {l[:140]}" for i,l in enumerate(L[:12])))
+    if len(L)>24: print("\n## Tail\n"+"\n".join(f"{len(L)-11+i:6}: {l[:140]}" for i,l in enumerate(L[-12:])))
+_r.__exit__(None,None,None)
+out=os.path.join(os.environ.get("TMPDIR",tempfile.gettempdir()),"fileprep",os.path.basename(p)+".map.md")
+os.makedirs(os.path.dirname(out),exist_ok=True); open(out,"w").write(buf.getvalue()); print(out)
