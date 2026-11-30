@@ -10,7 +10,9 @@ const COLD_AFTER_MS = 60 * 60_000 // prompt cache lapses after ~1h idle
 // ponytail: per-load memory; a reload forgets which paths were already prepped (worst case: one extra summary)
 const prepped = new Set<string>()
 let ctxTokens = 0
-let lastActive = Date.now()
+// when the main conversation last sent a model request: the prompt cache's lifetime counts from there,
+// so a long turn Claude ran on its own keeps the cache warm even with no prompt from the person
+let lastActive: number | undefined
 
 export const register: Register = on => {
   on('tool.call', { tool: 'Read' }, async ($, e, next) => {
@@ -41,9 +43,15 @@ export const register: Register = on => {
     }
   })
 
+  on('turn.step', async function* ($, e, next) {
+    if (e.agentId === undefined) lastActive = await $.clock.now() // a subagent's requests use its own cache
+    return yield* next(e)
+  })
+
   on('prompt.submit', async ($, e, next) => {
-    const idle = Date.now() - lastActive
-    lastActive = Date.now()
+    const now = await $.clock.now()
+    const idle = lastActive === undefined ? 0 : now - lastActive
+    lastActive = now
     const u = await $.session.usage().catch(() => undefined)
     ctxTokens = u?.context.tokens ?? ctxTokens
     $.ui.status(ctxTokens > BIG_CONTEXT ? `context ${Math.round(ctxTokens / 1000)}k: a fresh session is cheaper` : undefined)

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""fileprep <file> — writes <file>.map.md (or $TMPDIR) — one-page map of a long text file/log, on-device.
+"""fileprep <file> — writes $TMPDIR/fileprep/<path hash>-<name>.map.md — one-page map of a long text file/log, on-device.
 Prints: size, outline with line numbers (headings, defs, JSON keys), error/warning lines, head and tail.
 Then Read only the line ranges you need."""
-import sys, re, os, json, subprocess, io, contextlib, tempfile
+import sys, re, os, json, subprocess, io, contextlib, tempfile, hashlib, time
 buf=io.StringIO(); _r=contextlib.redirect_stdout(buf); _r.__enter__()
 args=[a for a in sys.argv[1:] if not a.startswith("--")]
 if not args: sys.exit(__doc__)
@@ -34,5 +34,14 @@ if L:
     print("\n## Head\n"+"\n".join(f"{i+1:6}: {l[:140]}" for i,l in enumerate(L[:12])))
     if len(L)>24: print("\n## Tail\n"+"\n".join(f"{len(L)-11+i:6}: {l[:140]}" for i,l in enumerate(L[-12:])))
 _r.__exit__(None,None,None)
-out=os.path.join(os.environ.get("TMPDIR",tempfile.gettempdir()),"fileprep",os.path.basename(p)+".map.md")
-os.makedirs(os.path.dirname(out),exist_ok=True); open(out,"w").write(buf.getvalue()); print(out)
+# named by a hash of the full path, so two files called output.log never share a map
+d=os.path.join(os.environ.get("TMPDIR",tempfile.gettempdir()),"fileprep"); os.makedirs(d,exist_ok=True)
+for f in os.listdir(d):  # drop maps older than a day
+    try:
+        if time.time()-os.path.getmtime(os.path.join(d,f))>86400: os.remove(os.path.join(d,f))
+    except OSError: pass
+key=hashlib.sha1(os.path.realpath(p).encode()).hexdigest()[:12]
+out=os.path.join(d,f"{key}-{os.path.basename(p)}.map.md")
+fd,tmp=tempfile.mkstemp(dir=d,suffix=".tmp")  # write then rename: a parallel run never sees half a map
+with os.fdopen(fd,"w") as f: f.write(buf.getvalue())
+os.replace(tmp,out); print(out)

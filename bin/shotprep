@@ -10,8 +10,14 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 # Apple Vision OCR helper: compiled once from ocr.swift into a cache (macOS + Xcode command line tools)
 OCR="${XDG_CACHE_HOME:-$HOME/.cache}/token-saver/ocr"
 if [[ ! -x "$OCR" || "$HERE/ocr.swift" -nt "$OCR" ]]; then mkdir -p "$(dirname "$OCR")"; swiftc -O "$HERE/ocr.swift" -o "$OCR" >/dev/null 2>&1 || { echo "shotprep: could not compile ocr.swift (needs macOS + swiftc)" >&2; exit 2; }; fi
-OUT="${TMPDIR:-/tmp}/shotprep/$(date +%H%M%S)"
-[[ "${1:-}" == "-o" ]] && { OUT="$2"; shift 2; }
+# each run gets its own folder: parallel reads in the same second must not share a summary.md
+ROOT="${TMPDIR:-/tmp}"; ROOT="${ROOT%/}/shotprep"; OWN_OUT=""
+if [[ "${1:-}" == "-o" ]]; then OUT="$2"; shift 2
+else
+  mkdir -p "$ROOT"
+  find "$ROOT" -mindepth 1 -maxdepth 1 -type d -mmin +1440 -exec rm -rf {} + 2>/dev/null || true  # drop runs older than a day
+  OUT="$(mktemp -d "$ROOT/$(date +%H%M%S).XXXXXX")"; OWN_OUT=1
+fi
 mkdir -p "$OUT/in"; imgs=(); vids=()
 for a in "$@"; do
   if [[ "$a" == sim ]]; then f="$OUT/in/sim-$(date +%s).png"; xcrun simctl io booted screenshot "$f" >/dev/null 2>&1; imgs+=("$f")
@@ -31,7 +37,7 @@ echo "## Text on screen (Apple Vision OCR; 'y% x%' = position from top-left)" >>
 ( "$OCR" "${imgs[@]}" & p=$!; (sleep 60 >/dev/null; kill $p 2>/dev/null && echo "- OCR timed out after 60s") & w=$!; wait $p 2>/dev/null; kill $w 2>/dev/null ) | awk '/^## /{n=0} NF==3 && length($3)<=1 {next} {if(++n<=60)print}' >> "$S"   # cap 60 lines per image
 if ((${#imgs[@]}==1)); then
   read w h < <(sips -g pixelWidth -g pixelHeight "${imgs[0]}" | awk '/pixel/{printf $2" "}') || true
-  if (( w*h/750 < 400 )) && [[ -z "${SHOTPREP_FORCE:-}" ]]; then echo "shotprep: small image (~$((w*h/750)) tokens raw), read it directly" >&2; exit 3; fi
+  if (( w*h/750 < 400 )) && [[ -z "${SHOTPREP_FORCE:-}" ]]; then echo "shotprep: small image (~$((w*h/750)) tokens raw), read it directly" >&2; [[ -n "$OWN_OUT" ]] && rm -rf "$OUT"; exit 3; fi
   if (( w>800 || h>800 )); then sips -s format png -Z 800 "${imgs[0]}" --out "$OUT/view-1.png" >/dev/null; else sips -s format png "${imgs[0]}" --out "$OUT/view-1.png" >/dev/null; fi
 else  # contact sheets, 3 columns, numbered in OCR order; max 2 sheets (18 images)
   printf '%s\n' "${imgs[@]}" | head -18 | split -l 9 - "$OUT/grp."; k=0
