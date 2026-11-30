@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added `.claude-plugin/icon.png`, a 1024×1024 PNG of the existing icon, for the Claude plugin directory, which needs a square PNG. The SVG stays as the source.
+
 ## 0.2.0 (2026-11-30)
 
 - Fixed: two screenshots read in the same second could share one summary, so Claude got the wrong image's text. Each run now has its own folder. ([#1](https://github.com/resp76/token-saver/pull/1))
