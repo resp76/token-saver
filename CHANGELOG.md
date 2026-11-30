@@ -1,0 +1,16 @@
+# Changelog
+
+## 0.2.0 (2026-11-30)
+
+- Fixed: two screenshots read in the same second could share one summary, so Claude got the wrong image's text. Each run now has its own folder. ([#1](https://github.com/resp76/token-saver/pull/1))
+- Fixed: two different logs with the same file name overwrote each other's map. Maps are now keyed by the full path. ([#1](https://github.com/resp76/token-saver/pull/1))
+- Fixed: the "idle, context reloads cold" toast fired after long turns Claude ran on its own. Idle time now counts from Claude's last model request. ([#1](https://github.com/resp76/token-saver/pull/1))
+- Summaries and maps in `$TMPDIR` are deleted after a day.
+- Faster: small images skip OCR entirely, and images on systems other than macOS go straight to the raw read without starting a prep.
+- A screenshot saved over the same path is prepped again instead of being read raw.
+- New: `TOKEN_SAVER_DEBUG=1` logs the estimated tokens saved by each read.
+- README: Privacy and Developing sections. CI runs the hook tests and the scripts on Linux and macOS.
+
+## 0.1.0 (2026-11-29)
+
+- First release: screenshots read as on-device OCR text plus one small preview, long logs as one-page maps, an idle toast and a big-context status note.

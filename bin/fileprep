@@ -44,4 +44,6 @@ key=hashlib.sha1(os.path.realpath(p).encode()).hexdigest()[:12]
 out=os.path.join(d,f"{key}-{os.path.basename(p)}.map.md")
 fd,tmp=tempfile.mkstemp(dir=d,suffix=".tmp")  # write then rename: a parallel run never sees half a map
 with os.fdopen(fd,"w") as f: f.write(buf.getvalue())
-os.replace(tmp,out); print(out)
+os.replace(tmp,out)
+print(f"token-saver-stats raw={len(txt)//4} summary={len(buf.getvalue())//4}",file=sys.stderr)  # the hook logs this under TOKEN_SAVER_DEBUG
+print(out)
