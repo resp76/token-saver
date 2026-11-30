@@ -3,6 +3,10 @@
 # Writes <outdir>/summary.md (sips size + Apple Vision OCR per image) and at most 2 images:
 #   1 input -> one copy, long edge 800px;  2+ inputs or a video -> contact sheet(s), long edge 1200px.
 # "sim" captures the booted iOS simulator first (xcrun simctl io booted screenshot).
+# outdir defaults to a fresh folder under $TMPDIR/shotprep/; folders there older than a day are removed.
+# Prints the summary path on stdout and "token-saver-stats raw=N summary=N preview=N" (token estimates) on stderr.
+# Exit 2: can't run here (not macOS, no swiftc). Exit 3: read the image whole instead (single image under
+# ~400 tokens unless SHOTPREP_FORCE=1, or TOKEN_SAVER_FULL_IMAGES set). SHOTPREP_ANY_OS=1 skips the macOS check (tests).
 set -euo pipefail
 # TOKEN_SAVER_FULL_IMAGES=1: opt out for the whole session; the hook then reads the real image
 [[ -n "${TOKEN_SAVER_FULL_IMAGES:-}" ]] && { echo "shotprep: TOKEN_SAVER_FULL_IMAGES set, read the image directly" >&2; exit 3; }

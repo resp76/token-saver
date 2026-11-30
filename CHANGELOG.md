@@ -9,7 +9,7 @@
 - Faster: small images skip OCR entirely, and images on systems other than macOS go straight to the raw read without starting a prep.
 - A screenshot saved over the same path is prepped again instead of being read raw.
 - New: `TOKEN_SAVER_DEBUG=1` logs the estimated tokens saved by each read.
-- README: Privacy and Developing sections. CI runs the hook tests and the scripts on Linux and macOS.
+- Docs: README Privacy, Updating and Developing sections, script exit codes and output locations, and this changelog. CI runs the hook tests and the scripts on Linux and macOS.
 
 ## 0.1.0 (2026-11-29)
 
