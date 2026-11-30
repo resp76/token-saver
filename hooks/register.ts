@@ -1,6 +1,7 @@
 import type { Register } from 'claude-code'
 
 const IMAGE = /\.(png|jpe?g|heic|webp)$/i
+const FULL_IMAGE = /layout[^/]*$/i // layout screenshots need pixels, not OCR text
 const LOG = /(\/tool-results\/|\.(log|txt|out|json|jsonl)$)/i
 const LOG_MIN_BYTES = 12_000 // ~3k tokens; smaller files are cheaper read whole
 const BIG_CONTEXT = 150_000
@@ -17,6 +18,7 @@ export const register: Register = on => {
     // second Read of the same path, or a ranged read, goes to the raw file
     if (prepped.has(path) || e.offset !== undefined || e.limit !== undefined) return next(e)
     const isImage = IMAGE.test(path)
+    if (isImage && FULL_IMAGE.test(path)) return next(e)
     if (!isImage && !LOG.test(path)) return next(e)
     if (!isImage) {
       const st = await $.fs.stat(path).catch(() => undefined)

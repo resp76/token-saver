@@ -4,6 +4,8 @@
 #   1 input -> one copy, long edge 800px;  2+ inputs or a video -> contact sheet(s), long edge 1200px.
 # "sim" captures the booted iOS simulator first (xcrun simctl io booted screenshot).
 set -euo pipefail
+# TOKEN_SAVER_FULL_IMAGES=1: opt out for the whole session; the hook then reads the real image
+[[ -n "${TOKEN_SAVER_FULL_IMAGES:-}" ]] && { echo "shotprep: TOKEN_SAVER_FULL_IMAGES set, read the image directly" >&2; exit 3; }
 HERE="$(cd "$(dirname "$0")" && pwd)"
 # Apple Vision OCR helper: compiled once from ocr.swift into a cache (macOS + Xcode command line tools)
 OCR="${XDG_CACHE_HOME:-$HOME/.cache}/token-saver/ocr"

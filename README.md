@@ -13,6 +13,8 @@ A Claude Code mod that makes Claude read **text instead of pixels** and **maps i
 
 Small images (under ~400 tokens) and ranged reads pass straight through. If a prep step fails, the raw read goes ahead.
 
+**Need the real image first time** (layout bugs, colours)? Put `layout` in the screenshot's file name (`login-layout.png`) and it is read as-is. To turn image prep off for a whole session, start Claude Code with `TOKEN_SAVER_FULL_IMAGES=1`.
+
 ## Measured on real sessions
 
 Estimates from one user's 30 days of transcripts (image tokens ≈ width × height / 750):
