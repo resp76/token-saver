@@ -54,3 +54,16 @@ test("a subagent's requests do not keep the main cache warm", async ($, on) => {
   await submit($, 'back')
   expect(toasts.length).toBe(1)
 })
+
+test('over 150k tokens the status line suggests a fresh session, and clears below it', async ($, on) => {
+  mock.clock(on, { now: 1_000 })
+  let tokens = 200_000
+  const statuses: (string | undefined)[] = []
+  on('session.usage', () => ({ value: { startedAt: 0, context: { tokens, window: 1_000_000 }, rateLimits: [] } }) as never)
+  on('ui.status', (_, e) => { statuses.push((e as { text?: string }).text); return { value: undefined } as never })
+  on('prompt.submit', (_, e) => ({ text: e.text }))
+  await submit($, 'go')
+  tokens = 40_000
+  await submit($, 'again')
+  expect(statuses).toEqual(['context 200k: a fresh session is cheaper', undefined])
+})

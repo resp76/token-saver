@@ -3,6 +3,8 @@
 ## Unreleased
 
 - Added `.claude-plugin/icon.png`, a 1024×1024 PNG of the existing icon, for the Claude plugin directory, which needs a square PNG. The SVG stays as the source.
+- Fixed: `shotprep sim` with no booted simulator exited silently with code 148. It now says "no booted iOS simulator to capture" and exits 1.
+- Test for the 150k-token status-line note.
 
 ## 0.2.0 (2026-11-30)
 
