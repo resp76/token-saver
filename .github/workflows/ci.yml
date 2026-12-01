@@ -31,5 +31,5 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - run: bash -n bin/shotprep && python3 -c "import ast,sys; ast.parse(open('bin/fileprep').read())"
+      - run: bash -n bin/shotprep && bash -n scripts/sync-local.sh && python3 -c "import ast,sys; ast.parse(open('bin/fileprep').read())"
       - run: tests/scripts.sh

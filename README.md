@@ -94,6 +94,24 @@ To try your working copy in a session, run `claude --plugin-dir .` from the repo
 
 CI (`.github/workflows/ci.yml`) runs all three on every pull request and push to `main`: the hook tests on Linux and the scripts on Linux and macOS. Add a line to [CHANGELOG.md](CHANGELOG.md) for anything users will notice, and bump `version` in `.claude-plugin/plugin.json` when you release.
 
+### Hand-copied install
+
+If you keep a separate copy at `~/.claude/mods/token-saver/` (loaded with `CLAUDE_CODE_PLUGIN_DIRS` in `~/.claude/settings.json`) and use `shotprep`, `fileprep`, and `ocr` from `~/.local/bin/`, update both from a checkout on your Mac:
+
+```bash
+scripts/sync-local.sh
+```
+
+The script copies the checkout into `~/.claude/mods/token-saver/` and deletes files there that are no longer in the repo. It installs `shotprep`, `fileprep`, and `ocr.swift` into `~/.local/bin/`, and compiles `~/.local/bin/ocr` from `ocr.swift` when that source is newer (`swiftc`, from the Xcode command line tools). `shotprep` compiles its helper from the `ocr.swift` beside the script, so that file has to be installed next to it. It prints each path it copies, removes, or compiles. It does not read or write `~/.claude/settings.json`, and it exits without changing anything on systems other than macOS.
+
+To drop the hand-copied plugin, remove `~/.claude/mods/token-saver` from `CLAUDE_CODE_PLUGIN_DIRS` yourself (the script will not edit settings), delete that folder, and install from the marketplace instead. At the prompt of a terminal Claude Code session:
+
+```
+/plugin install token-saver --marketplace resp76/token-saver
+```
+
+The `~/.local/bin` helpers are only for running the scripts outside Claude Code. The plugin runs the copies in its own `bin/`.
+
 ## Security
 
 To report a vulnerability, see [SECURITY.md](SECURITY.md).
