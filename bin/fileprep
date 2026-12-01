@@ -3,7 +3,7 @@
 Prints: size, outline with line numbers (headings, defs, JSON keys), error/warning lines, head and tail.
 Then Read only the line ranges you need. Maps older than a day are removed.
 Prints the map's path on stdout and "token-saver-stats raw=N summary=N" (token estimates) on stderr."""
-import sys, re, os, json, subprocess, io, contextlib, tempfile, hashlib, time
+import sys, re, os, json, io, contextlib, tempfile, hashlib, time
 buf=io.StringIO(); _r=contextlib.redirect_stdout(buf); _r.__enter__()
 args=[a for a in sys.argv[1:] if not a.startswith("--")]
 if not args: sys.exit(__doc__)
