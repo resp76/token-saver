@@ -19,9 +19,20 @@ Small images (under ~400 tokens) and ranged reads pass straight through, and so 
 
 ## Privacy
 
-Everything runs on your Mac. OCR uses Apple's Vision framework on-device, and logs are mapped by a local Python script. Nothing is uploaded and no extra API calls are made; Claude reads the summary instead of the original, through the same Read tool it already uses.
+Everything runs on your Mac. OCR uses Apple's Vision framework on-device, and logs are mapped by a local Python script. token-saver makes no network connections, uploads nothing and makes no extra API calls; Claude reads the summary instead of the original, through the same Read tool it already uses. It collects no data and has no telemetry.
 
 Summaries, previews and log maps are written to your user's temp folder (`$TMPDIR/shotprep/` and `$TMPDIR/fileprep/`). They hold the text of your screenshots and logs, are readable only by your macOS user, and are deleted after a day. Delete those folders at any time to clear them sooner.
+
+## What it runs and writes
+
+The hook (`hooks/register.ts`) only acts on Claude's Read tool calls, and only for images and long text files as described above. For those it runs one of the two bundled scripts and passes Claude the summary's path instead:
+
+- `bin/shotprep` (bash) runs local macOS tools only: `sips` (image size and preview), `swiftc` (once, to compile the bundled `bin/ocr.swift` into `~/.cache/token-saver/ocr`), that compiled OCR helper (Apple Vision), `ffmpeg`/`ffprobe` (contact sheets and video frames, only for several images or a video), and `xcrun simctl` (only for `shotprep sim`).
+- `bin/fileprep` (Python 3, standard library only) reads the file and writes its map.
+
+Files it writes: the compiled OCR helper in `~/.cache/token-saver/`, and summaries, previews and maps under `$TMPDIR/shotprep/` and `$TMPDIR/fileprep/` (deleted after a day). It does not change your settings or permissions. Its other effects are a status-line note and a pop-up, both shown only in Claude Code.
+
+token-saver is a Claude Code mod: it runs in Claude Code (terminal and desktop app) and does nothing in other Claude apps.
 
 ## Measured on real sessions
 
@@ -82,6 +93,10 @@ tests/scripts.sh           # bin/fileprep everywhere; bin/shotprep with real OCR
 To try your working copy in a session, run `claude --plugin-dir .` from the repo. Loading it writes the editor types to `.claude-plugin/types/` (git-ignored), which `tsconfig.json` extends, so your editor and `npx tsc -p .` can type-check the hooks after that first load.
 
 CI (`.github/workflows/ci.yml`) runs all three on every pull request and push to `main`: the hook tests on Linux and the scripts on Linux and macOS. Add a line to [CHANGELOG.md](CHANGELOG.md) for anything users will notice, and bump `version` in `.claude-plugin/plugin.json` when you release.
+
+## Security
+
+To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 ## License
 
