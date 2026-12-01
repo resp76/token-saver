@@ -21,7 +21,13 @@ echo "ok   fileprep: same-named logs get separate maps, stats line printed"
 if [[ "$(uname -s)" != Darwin ]]; then
   set +e; "$ROOT/bin/shotprep" "$D/a/output.log" 2>/dev/null; code=$?; set -e
   [[ $code == 2 ]] || fail "shotprep off macOS: exit $code, want 2"
-  echo "ok   shotprep: refuses off macOS (exit 2); OCR checks need macOS"; exit 0
+  echo "ok   shotprep: refuses off macOS (exit 2); OCR checks need macOS"
+  home=$(mktemp -d)
+  set +e; out=$(HOME="$home" "$ROOT/scripts/sync-local.sh" 2>&1); code=$?; set -e
+  [[ $code -ne 0 ]] || fail "sync-local off macOS: exit 0 ($out)"
+  [[ ! -e "$home/.claude/settings.json" && ! -e "$home/.claude/mods/token-saver" ]] || fail "sync-local wrote under $home off macOS"
+  grep -q macOS <<<"$out" || fail "sync-local off macOS message: $out"
+  echo "ok   sync-local: refuses off macOS"; exit 0
 fi
 
 # shotprep on macOS: real OCR, 800px preview, parallel runs kept apart, small images skipped, old runs removed

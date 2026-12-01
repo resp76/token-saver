@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `plugin.json` sets `icon` to `./.claude-plugin/icon.png` (the existing 1024×1024 PNG). The plugin directory reads that field; the SVG stays as the source. The marketplace entry has no `icon` field, because `claude plugin validate --strict` reports it as unknown there.
+- `scripts/sync-local.sh` copies a checkout over the hand-installed copy at `~/.claude/mods/token-saver/` and installs `shotprep`, `fileprep`, `ocr.swift`, and a compiled `ocr` into `~/.local/bin/`. It does not touch `~/.claude/settings.json`.
 - Added `.claude-plugin/icon.png`, a 1024×1024 PNG of the existing icon, for the Claude plugin directory, which needs a square PNG. The SVG stays as the source.
 - Fixed: `shotprep sim` with no booted simulator exited silently with code 148. It now says "no booted iOS simulator to capture" and exits 1.
 - Test for the 150k-token status-line note.
